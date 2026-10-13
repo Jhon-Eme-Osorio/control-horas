@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Horas e Ingresos</title>
+    <!-- Tailwind CSS para un diseño limpio y moderno -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <meta name="theme-color" content="#3b82f6">
+</head>
+<body class="bg-gray-100 text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-600 text-white p-4 shadow-md text-center">
+        <h1 class="text-xl font-bold">Control de Horas E Ingresos</h1>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-md w-full mx-auto p-4 space-y-6 pb-20">
+
+        <!-- Tarjeta de Fichaje -->
+        <section class="bg-white p-5 rounded-2xl shadow-sm space-y-4">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-gray-700">Fichaje</h2>
+                <button onclick="openManualModal()" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2.5 py-1 rounded-lg font-medium transition">
+                    + Añadir manual
+                </button>
+            </div>
+            
+            <div id="active-status" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-center">
+                <p class="text-sm text-gray-500">Estado actual</p>
+                <p id="status-text" class="text-base font-bold text-gray-700">Libre</p>
+            </div>
+
+            <!-- Selector de Tipo -->
+            <div id="selector-container" class="space-y-3">
+                <div>
+                    <label class="text-sm font-medium text-gray-600 block mb-1">Tipo de trabajo:</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" onclick="setMode('empresa')" id="btn-mode-empresa" class="p-3 border-2 rounded-xl text-sm font-semibold transition border-blue-500 bg-blue-50 text-blue-700">
+                            Empresa
+                        </button>
+                        <button type="button" onclick="setMode('cuenta')" id="btn-mode-cuenta" class="p-3 border-2 rounded-xl text-sm font-semibold transition border-gray-200 bg-white text-gray-600">
+                            Por mi cuenta (12€)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selección / Escritura de Cliente -->
+                <div class="space-y-2">
+                    <label class="text-xs font-medium text-gray-600 block">Cliente:</label>
+                    <select id="client-select" onchange="handleClientSelectChange()" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:border-blue-500">
+                        <option value="">-- Seleccionar o nuevo --</option>
+                    </select>
+                    <!-- Input que aparece si selecciona "Nuevo" o no hay clientes -->
+                    <input type="text" id="current-client-name" placeholder="Escribe el nombre del nuevo cliente..." class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:border-blue-500 hidden">
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <button id="action-btn" onclick="toggleClock()" class="w-full py-3.5 rounded-xl font-bold text-white bg-green-600 hover:bg-green-700 transition shadow-md shadow-green-600/20">
+                Fichar Entrada
+            </button>
+        </section>
+
+        <!-- Resumen General con Selector de Mes y Privacidad -->
+        <section class="bg-white p-5 rounded-2xl shadow-sm space-y-3">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <h2 class="text-lg font-semibold text-gray-700">Resumen General</h2>
+                    <button onclick="togglePrivacy()" id="privacy-btn" class="text-gray-400 hover:text-gray-600 transition focus:outline-none" title="Ocultar / Mostrar cantidades">
+                        <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.05 10.05 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                        </svg>
+                    </button>
+                </div>
+                <select id="month-filter" onchange="onMonthChange()" class="text-xs border border-gray-300 rounded-lg p-1.5 bg-gray-50 font-medium text-gray-700 focus:outline-none focus:border-blue-500">
+                    <!-- Opciones generadas dinámicamente -->
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-center">
+                <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
+                    <span class="text-xs text-blue-600 font-medium">Empresa</span>
+                    <p id="total-empresa" class="text-lg font-bold text-blue-700">0.00 €</p>
+                    <span id="hours-empresa" class="text-xs text-gray-500">0.0 hrs</span>
+                </div>
+                <div class="bg-purple-50 p-3 rounded-xl border border-purple-100">
+                    <span class="text-xs text-purple-600 font-medium">Por mi cuenta</span>
+                    <p id="total-cuenta" class="text-lg font-bold text-purple-700">0.00 €</p>
+                    <span id="hours-cuenta" class="text-xs text-gray-500">0.0 hrs</span>
+                </div>
+            </div>
+            <div class="bg-gray-900 text-white p-3 rounded-xl text-center flex justify-between items-center px-4">
+                <span class="text-sm">Total Período:</span>
+                <span id="total-global" class="text-xl font-extrabold">0.00 €</span>
+            </div>
+        </section>
+
+        <!-- Filtro y Resumen por Cliente -->
+        <section class="bg-white p-5 rounded-2xl shadow-sm space-y-3 border border-indigo-100">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-gray-700">Filtro por Cliente</h2>
+                <select id="client-filter" onchange="renderHistoryAndTotals()" class="text-xs border border-indigo-200 rounded-lg p-1.5 bg-indigo-50 font-medium text-indigo-700 focus:outline-none focus:border-indigo-500">
+                    <option value="all">-- Todos los clientes --</option>
+                </select>
+            </div>
+            
+            <div class="bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-100 flex justify-between items-center">
+                <div>
+                    <span class="text-xs font-medium text-indigo-600 block">Horas en el mes:</span>
+                    <span id="client-total-hours" class="text-base font-bold text-indigo-900">0.0 hrs</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs font-medium text-indigo-600 block">Ganancia total:</span>
+                    <span id="client-total-money" class="text-lg font-extrabold text-indigo-900">0.00 €</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Historial -->
+        <section class="bg-white p-5 rounded-2xl shadow-sm space-y-3">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-gray-700">Historial</h2>
+                <button onclick="clearHistory()" class="text-xs text-red-500 hover:underline">Borrar todo</button>
+            </div>
+            <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                <!-- Se llena por JS -->
+                <p class="text-sm text-gray-400 text-center py-4">No hay registros aún.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal para Añadir Turno Manual -->
+    <div id="manual-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+            <h3 class="text-lg font-bold text-gray-800">Añadir Turno Manual</h3>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-medium text-gray-600 block mb-1">Tipo de trabajo:</label>
+                    <select id="manual-mode" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white">
+                        <option value="empresa">Empresa</option>
+                        <option value="cuenta">Por mi cuenta (12.00 €/h)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-gray-600 block mb-1">Cliente:</label>
+                    <select id="manual-client-select" onchange="handleManualClientSelectChange()" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white mb-2">
+                        <option value="">-- Seleccionar o nuevo --</option>
+                    </select>
+                    <input type="text" id="manual-client-name" placeholder="Escribe el nombre del nuevo cliente..." class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white hidden">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-gray-600 block mb-1">Fecha:</label>
+                    <input type="date" id="manual-date" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 block mb-1">Hora Entrada:</label>
+                        <input type="time" id="manual-start" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 block mb-1">Hora Salida:</label>
+                        <input type="time" id="manual-end" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex space-x-2 pt-2">
+                <button onclick="closeManualModal()" class="w-1/2 py-2.5 rounded-xl font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 transition text-sm">Cancelar</button>
+                <button onclick="saveManualTurn()" class="w-1/2 py-2.5 rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-700 transition text-sm">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de Lógica -->
+    <script>
+        const RATES = { empresa: 7.50, cuenta: 12.00 };
+        let currentMode = 'empresa';
+        let privacyMode = true;
+        
+        let activeSession = JSON.parse(localStorage.getItem('active_session')) || null;
+        let history = JSON.parse(localStorage.getItem('work_history')) || [];
+
+        function togglePrivacy() {
+            privacyMode = !privacyMode;
+            updatePrivacyUI();
+            renderHistoryAndTotals();
+        }
+
+        function updatePrivacyUI() {
+            const eyeIcon = document.getElementById('eye-icon');
+            if (privacyMode) {
+                eyeIcon.innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.05 10.05 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                `;
+            } else {
+                eyeIcon.innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                `;
+            }
+        }
+
+        function calculateHours(start, end, mode) {
+            const diffMs = end - start;
+            let totalMinutes = Math.round(diffMs / (1000 * 60));
+            
+            if (totalMinutes <= 0) return 0;
+
+            if (mode === 'cuenta') {
+                const hoursPart = Math.floor(totalMinutes / 60);
+                const minsPart = totalMinutes % 60;
+                
+                let extraFraction = 0.0;
+                if (minsPart >= 16 && minsPart <= 45) {
+                    extraFraction = 0.5;
+                } else if (minsPart > 45) {
+                    extraFraction = 1.0;
+                }
+                return hoursPart + extraFraction;
+            } else {
+                const remainder = totalMinutes % 60;
+                if (remainder >= 45 && remainder <= 59) {
+                    totalMinutes += (60 - remainder);
+                }
+                return totalMinutes / 60;
+            }
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            if(mode === 'empresa') {
+                document.getElementById('btn-mode-empresa').className = "p-3 border-2 rounded-xl text-sm font-semibold transition border-blue-500 bg-blue-50 text-blue-700";
+                document.getElementById('btn-mode-cuenta').className = "p-3 border-2 rounded-xl text-sm font-semibold transition border-gray-200 bg-white text-gray-600";
+            } else {
+                document.getElementById('btn-mode-cuenta').className = "p-3 border-2 rounded-xl text-sm font-semibold transition border-purple-500 bg-purple-50 text-purple-700";
+                document.getElementById('btn-mode-empresa').className = "p-3 border-2 rounded-xl text-sm font-semibold transition border-gray-200 bg-white text-gray-600";
+            }
+        }
+
+        function populateAllClientDropdowns() {
+            // Obtener todos los clientes únicos registrados históricamente
+            const allClients = new Set();
+            history.forEach(item => {
+                if (item.client) allClients.add(item.client);
+            });
+            const sortedClients = Array.from(allClients).sort();
+
+            // 1. Selector principal de fichaje
+            const mainSelect = document.getElementById('client-select');
+            const currentMainVal = mainSelect.value;
+            mainSelect.innerHTML = '<option value="">-- Seleccionar cliente existente --</option>';
+            sortedClients.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                mainSelect.appendChild(opt);
+            });
+            if (currentMainVal && Array.from(mainSelect.options).some(o => o.value === currentMainVal)) {
+                mainSelect.value = currentMainVal;
+            }
+
+            // 2. Selector del modal manual
+            const manualSelect = document.getElementById('manual-client-select');
+            const currentManualVal = manualSelect.value;
+            manualSelect.innerHTML = '<option value="">-- Seleccionar cliente existente --</option>';
+            sortedClients.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                manualSelect.appendChild(opt);
+            });
+            if (currentManualVal && Array.from(manualSelect.options).some(o => o.value === currentManualVal)) {
+                manualSelect.value = currentManualVal;
+            }
+
+            handleClientSelectChange();
+            handleManualClientSelectChange();
+        }
+
+        function handleClientSelectChange() {
+            const select = document.getElementById('client-select');
+            const input = document.getElementById('current-client-name');
+            if (select.value === 'NEW' || select.value === '') {
+                input.classList.remove('hidden');
+                if (select.value === 'NEW') input.value = '';
+            } else {
+                input.classList.add('hidden');
+                input.value = select.value; // Pone el valor seleccionado
+            }
+        }
+
+        function handleManualClientSelectChange() {
+            const select = document.getElementById('manual-client-select');
+            const input = document.getElementById('manual-client-name');
+            if (select.value === 'NEW' || select.value === '') {
+                input.classList.remove('hidden');
+                if (select.value === 'NEW') input.value = '';
+            } else {
+                input.classList.add('hidden');
+                input.value = select.value;
+            }
+        }
+
+        function toggleClock() {
+            const now = new Date().toISOString();
+            
+            if (!activeSession) {
+                const selectVal = document.getElementById('client-select').value;
+                let clientName = '';
+                if (selectVal === 'NEW' || selectVal === '') {
+                    clientName = document.getElementById('current-client-name').value.trim();
+                } else {
+                    clientName = selectVal;
+                }
+
+                if (!clientName) {
+                    alert('Por favor, selecciona o escribe el nombre del cliente.');
+                    return;
+                }
+
+                activeSession = {
+                    mode: currentMode,
+                    client: clientName,
+                    start: now
+                };
+                localStorage.setItem('active_session', JSON.stringify(activeSession));
+            } else {
+                const startObj = new Date(activeSession.start);
+                const endObj = new Date(now);
+                
+                const hours = calculateHours(startObj, endObj, activeSession.mode);
+                
+                if (hours <= 0) {
+                    alert('La hora de salida debe ser posterior a la de entrada.');
+                    return;
+                }
+
+                const rate = RATES[activeSession.mode];
+                const earnings = hours * rate;
+
+                const record = {
+                    id: Date.now(),
+                    mode: activeSession.mode,
+                    client: activeSession.client,
+                    start: activeSession.start,
+                    end: now,
+                    hours: hours,
+                    earnings: earnings
+                };
+
+                history.unshift(record);
+                localStorage.setItem('work_history', JSON.stringify(history));
+                
+                activeSession = null;
+                localStorage.removeItem('active_session');
+            }
+            initApp();
+        }
+
+        function openManualModal() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('manual-date').value = today;
+            document.getElementById('manual-start').value = '09:00';
+            document.getElementById('manual-end').value = '17:00';
+            document.getElementById('manual-client-name').value = '';
+            document.getElementById('manual-client-select').value = '';
+            handleManualClientSelectChange();
+            document.getElementById('manual-modal').classList.remove('hidden');
+        }
+
+        function closeManualModal() {
+            document.getElementById('manual-modal').classList.add('hidden');
+        }
+
+        function saveManualTurn() {
+            const mode = document.getElementById('manual-mode').value;
+            const selectVal = document.getElementById('manual-client-select').value;
+            let clientName = '';
+
+            if (selectVal === 'NEW' || selectVal === '') {
+                clientName = document.getElementById('manual-client-name').value.trim();
+            } else {
+                clientName = selectVal;
+            }
+            
+            if (!clientName) {
+                alert('Por favor, selecciona o escribe el nombre del cliente.');
+                return;
+            }
+
+            const dateStr = document.getElementById('manual-date').value;
+            const startStr = document.getElementById('manual-start').value;
+            const endStr = document.getElementById('manual-end').value;
+
+            if (!dateStr || !startStr || !endStr) {
+                alert('Por favor, completa todos los campos.');
+                return;
+            }
+
+            const startObj = new Date(`${dateStr}T${startStr}:00`);
+            const endObj = new Date(`${dateStr}T${endStr}:00`);
+            
+            const hours = calculateHours(startObj, endObj, mode);
+
+            if (hours <= 0) {
+                alert('La hora de salida no puede ser anterior o igual a la de entrada.');
+                return;
+            }
+
+            const rate = RATES[mode];
+            const earnings = hours * rate;
+
+            const record = {
+                id: Date.now(),
+                mode: mode,
+                client: clientName,
+                start: startObj.toISOString(),
+                end: endObj.toISOString(),
+                hours: hours,
+                earnings: earnings
+            };
+
+            history.unshift(record);
+            localStorage.setItem('work_history', JSON.stringify(history));
+            
+            closeManualModal();
+            initApp();
+        }
+
+        function updateMonthSelector() {
+            const select = document.getElementById('month-filter');
+            const selectedVal = select.value;
+            select.innerHTML = '';
+
+            const months = new Set();
+            const now = new Date();
+            const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            months.add(currentMonthKey);
+
+            history.forEach(item => {
+                const date = new Date(item.start);
+                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                months.add(key);
+            });
+
+            const sortedMonths = Array.from(months).sort().reverse();
+
+            sortedMonths.forEach(key => {
+                const [year, month] = key.split('-');
+                const dateObj = new Date(year, parseInt(month) - 1, 1);
+                const monthName = dateObj.toLocaleString('es', { month: 'long', year: 'numeric' });
+                const capitalized = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+                
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = capitalized;
+                select.appendChild(opt);
+            });
+
+            const allOpt = document.createElement('option');
+            allOpt.value = 'all';
+            allOpt.textContent = 'Todo el historial';
+            select.appendChild(allOpt);
+
+            if (selectedVal && Array.from(select.options).some(o => o.value === selectedVal)) {
+                select.value = selectedVal;
+            } else {
+                select.value = currentMonthKey;
+            }
+        }
+
+        function onMonthChange() {
+            updateClientFilterOptions();
+            renderHistoryAndTotals();
+        }
+
+        function updateClientFilterOptions() {
+            const monthSelect = document.getElementById('month-filter').value;
+            const clientSelect = document.getElementById('client-filter');
+            const currentClientVal = clientSelect.value;
+            
+            clientSelect.innerHTML = '<option value="all">-- Todos los clientes --</option>';
+
+            const monthFiltered = history.filter(item => {
+                if (!monthSelect || monthSelect === 'all') return true;
+                const date = new Date(item.start);
+                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                return key === monthSelect;
+            });
+
+            const clientsInMonth = new Set();
+            monthFiltered.forEach(item => {
+                if (item.client) clientsInMonth.add(item.client);
+            });
+
+            Array.from(clientsInMonth).sort().forEach(client => {
+                const opt = document.createElement('option');
+                opt.value = client;
+                opt.textContent = client;
+                clientSelect.appendChild(opt);
+            });
+
+            if (currentClientVal && Array.from(clientSelect.options).some(o => o.value === currentClientVal)) {
+                clientSelect.value = currentClientVal;
+            } else {
+                clientSelect.value = 'all';
+            }
+        }
+
+        function updateUIState() {
+            const statusText = document.getElementById('status-text');
+            const actionBtn = document.getElementById('action-btn');
+            const selectorContainer = document.getElementById('selector-container');
+
+            if (activeSession) {
+                selectorContainer.style.display = 'none';
+                const startTime = new Date(activeSession.start).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                statusText.innerHTML = `Trabajando para <span class="font-bold text-blue-600">${activeSession.client}</span><br><span class="text-xs text-gray-400">Desde las ${startTime}</span>`;
+                actionBtn.textContent = 'Fichar Salida';
+                actionBtn.className = "w-full py-3.5 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition shadow-md shadow-red-600/20";
+            } else {
+                selectorContainer.style.display = 'block';
+                statusText.textContent = 'Libre';
+                actionBtn.textContent = 'Fichar Entrada';
+                actionBtn.className = "w-full py-3.5 rounded-xl font-bold text-white bg-green-600 hover:bg-green-700 transition shadow-md shadow-green-600/20";
+            }
+            updatePrivacyUI();
+        }
+
+        function initApp() {
+            updateUIState();
+            updateMonthSelector();
+            populateAllClientDropdowns();
+            updateClientFilterOptions();
+            renderHistoryAndTotals();
+        }
+
+        function renderHistoryAndTotals() {
+            const historyList = document.getElementById('history-list');
+            const selectedMonth = document.getElementById('month-filter').value;
+            const selectedClient = document.getElementById('client-filter').value;
+
+            let totalEmpresaMoney = 0, totalCuentaMoney = 0;
+            let totalEmpresaHours = 0, totalCuentaHours = 0;
+            
+            let clientFilteredHours = 0;
+            let clientFilteredMoney = 0;
+
+            const monthFiltered = history.filter(item => {
+                if (!selectedMonth || selectedMonth === 'all') return true;
+                const date = new Date(item.start);
+                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                return key === selectedMonth;
+            });
+
+            monthFiltered.forEach(item => {
+                if(item.mode === 'empresa') {
+                    totalEmpresaMoney += item.earnings;
+                    totalEmpresaHours += item.hours;
+                } else {
+                    totalCuentaMoney += item.earnings;
+                    totalCuentaHours += item.hours;
+                }
+            });
+
+            const fullyFiltered = monthFiltered.filter(item => {
+                if (!selectedClient || selectedClient === 'all') return true;
+                return item.client === selectedClient;
+            });
+
+            fullyFiltered.forEach(item => {
+                clientFilteredHours += item.hours;
+                clientFilteredMoney += item.earnings;
+            });
+
+            if (fullyFiltered.length === 0) {
+                historyList.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">No hay registros para este filtro.</p>`;
+            } else {
+                historyList.innerHTML = '';
+                fullyFiltered.forEach(item => {
+                    const startDate = new Date(item.start);
+                    const dateStr = startDate.toLocaleDateString([], {day: '2-digit', month: '2-digit'});
+                    const startTime = startDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    const endTime = new Date(item.end).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    
+                    const badgeColor = item.mode === 'empresa' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700';
+                    const modeLabel = item.mode === 'empresa' ? 'Empresa' : 'Por cuenta';
+
+                    const displayEarnings = privacyMode ? '•••• €' : `+${item.earnings.toFixed(2)} €`;
+
+                    const div = document.createElement('div');
+                    div.className = "p-3 rounded-xl bg-gray-50 border border-gray-100 flex justify-between items-center text-sm";
+                    div.innerHTML = `
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${badgeColor}">${modeLabel}</span>
+                                <span class="text-xs font-semibold text-gray-800">${item.client}</span>
+                                <span class="text-xs text-gray-400">${dateStr}</span>
+                            </div>
+                            <p class="font-medium text-gray-700 mt-1">${startTime} - ${endTime} <span class="text-xs text-gray-500">(${item.hours.toFixed(2)}h)</span></p>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-bold text-gray-800">${displayEarnings}</span>
+                        </div>
+                    `;
+                    historyList.appendChild(div);
+                });
+            }
+
+            if (privacyMode) {
+                document.getElementById('total-empresa').textContent = '•••• €';
+                document.getElementById('hours-empresa').textContent = '••• hrs';
+                document.getElementById('total-cuenta').textContent = '•••• €';
+                document.getElementById('hours-cuenta').textContent = '••• hrs';
+                document.getElementById('total-global').textContent = '•••• €';
+                
+                document.getElementById('client-total-hours').textContent = '••• hrs';
+                document.getElementById('client-total-money').textContent = '•••• €';
+            } else {
+                document.getElementById('total-empresa').textContent = `${totalEmpresaMoney.toFixed(2)} €`;
+                document.getElementById('hours-empresa').textContent = `${totalEmpresaHours.toFixed(1)} hrs`;
+                document.getElementById('total-cuenta').textContent = `${totalCuentaMoney.toFixed(2)} €`;
+                document.getElementById('hours-cuenta').textContent = `${totalCuentaHours.toFixed(1)} hrs`;
+                document.getElementById('total-global').textContent = `${(totalEmpresaMoney + totalCuentaMoney).toFixed(2)} €`;
+                
+                document.getElementById('client-total-hours').textContent = `${clientFilteredHours.toFixed(1)} hrs`;
+                document.getElementById('client-total-money').textContent = `${clientFilteredMoney.toFixed(2)} €`;
+            }
+        }
+
+        function clearHistory() {
+            if(confirm('¿Seguro que quieres borrar todo el historial?')) {
+                history = [];
+                activeSession = null;
+                localStorage.removeItem('work_history');
+                localStorage.removeItem('active_session');
+                initApp();
+            }
+        }
+
+        // Inicializar app al cargar
+        initApp();
+    </script>
+</body>
+</html>
