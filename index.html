@@ -97,7 +97,7 @@
             </div>
         </section>
 
-        <!-- Filtro y Resumen por Cliente -->
+        <!-- Filtro y Resumen por Cliente con Estado de Pagos -->
         <section class="bg-white p-5 rounded-2xl shadow-sm space-y-3 border border-indigo-100">
             <div class="flex justify-between items-center">
                 <h2 class="text-lg font-semibold text-gray-700">Filtro por Cliente</h2>
@@ -106,14 +106,20 @@
                 </select>
             </div>
             
-            <div class="bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-100 flex justify-between items-center">
-                <div>
-                    <span class="text-xs font-medium text-indigo-600 block">Horas en el mes:</span>
+            <div class="bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-100 space-y-2">
+                <div class="flex justify-between items-center border-b border-indigo-100/60 pb-2">
+                    <span class="text-xs font-medium text-indigo-600">Horas en el mes:</span>
                     <span id="client-total-hours" class="text-base font-bold text-indigo-900">0.0 hrs</span>
                 </div>
-                <div class="text-right">
-                    <span class="text-xs font-medium text-indigo-600 block">Ganancia total:</span>
-                    <span id="client-total-money" class="text-lg font-extrabold text-indigo-900">0.00 €</span>
+                <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+                    <div class="bg-amber-50/80 p-2 rounded-lg border border-amber-200/60 text-center">
+                        <span class="text-amber-700 font-medium block text-[10px]">🟡 Pendiente</span>
+                        <span id="client-pending-money" class="font-bold text-amber-900 text-sm">0.00 €</span>
+                    </div>
+                    <div class="bg-emerald-50/80 p-2 rounded-lg border border-emerald-200/60 text-center">
+                        <span class="text-emerald-700 font-medium block text-[10px]">🟢 Cobrado</span>
+                        <span id="client-paid-money" class="font-bold text-emerald-900 text-sm">0.00 €</span>
+                    </div>
                 </div>
             </div>
         </section>
@@ -242,17 +248,15 @@
         }
 
         function populateAllClientDropdowns() {
-            // Obtener todos los clientes únicos registrados históricamente
             const allClients = new Set();
             history.forEach(item => {
                 if (item.client) allClients.add(item.client);
             });
             const sortedClients = Array.from(allClients).sort();
 
-            // 1. Selector principal de fichaje
             const mainSelect = document.getElementById('client-select');
             const currentMainVal = mainSelect.value;
-            mainSelect.innerHTML = '<option value="">-- Seleccionar cliente existente --</option>';
+            mainSelect.innerHTML = '<option value="">-- Seleccionar cliente existente --</option><option value="NEW">✨ + Añadir cliente nuevo...</option>';
             sortedClients.forEach(c => {
                 const opt = document.createElement('option');
                 opt.value = c;
@@ -263,10 +267,9 @@
                 mainSelect.value = currentMainVal;
             }
 
-            // 2. Selector del modal manual
             const manualSelect = document.getElementById('manual-client-select');
             const currentManualVal = manualSelect.value;
-            manualSelect.innerHTML = '<option value="">-- Seleccionar cliente existente --</option>';
+            manualSelect.innerHTML = '<option value="">-- Seleccionar cliente existente --</option><option value="NEW">✨ + Añadir cliente nuevo...</option>';
             sortedClients.forEach(c => {
                 const opt = document.createElement('option');
                 opt.value = c;
@@ -289,7 +292,7 @@
                 if (select.value === 'NEW') input.value = '';
             } else {
                 input.classList.add('hidden');
-                input.value = select.value; // Pone el valor seleccionado
+                input.value = select.value;
             }
         }
 
@@ -349,7 +352,8 @@
                     start: activeSession.start,
                     end: now,
                     hours: hours,
-                    earnings: earnings
+                    earnings: earnings,
+                    paid: false
                 };
 
                 history.unshift(record);
@@ -421,7 +425,8 @@
                 start: startObj.toISOString(),
                 end: endObj.toISOString(),
                 hours: hours,
-                earnings: earnings
+                earnings: earnings,
+                paid: false
             };
 
             history.unshift(record);
@@ -429,6 +434,17 @@
             
             closeManualModal();
             initApp();
+        }
+
+        function togglePaidStatus(id) {
+            history = history.map(item => {
+                if (item.id === id) {
+                    return { ...item, paid: !item.paid };
+                }
+                return item;
+            });
+            localStorage.setItem('work_history', JSON.stringify(history));
+            renderHistoryAndTotals();
         }
 
         function updateMonthSelector() {
@@ -548,7 +564,8 @@
             let totalEmpresaHours = 0, totalCuentaHours = 0;
             
             let clientFilteredHours = 0;
-            let clientFilteredMoney = 0;
+            let clientPendingMoney = 0;
+            let clientPaidMoney = 0;
 
             const monthFiltered = history.filter(item => {
                 if (!selectedMonth || selectedMonth === 'all') return true;
@@ -574,7 +591,11 @@
 
             fullyFiltered.forEach(item => {
                 clientFilteredHours += item.hours;
-                clientFilteredMoney += item.earnings;
+                if (item.paid) {
+                    clientPaidMoney += item.earnings;
+                } else {
+                    clientPendingMoney += item.earnings;
+                }
             });
 
             if (fullyFiltered.length === 0) {
@@ -590,6 +611,12 @@
                     const badgeColor = item.mode === 'empresa' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700';
                     const modeLabel = item.mode === 'empresa' ? 'Empresa' : 'Por cuenta';
 
+                    const isPaid = !!item.paid;
+                    const payBadgeClass = isPaid 
+                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-200' 
+                        : 'bg-amber-100 text-amber-700 border border-amber-200 hover:bg-amber-200';
+                    const payBadgeText = isPaid ? '🟢 Pagado' : '🟡 Pendiente';
+
                     const displayEarnings = privacyMode ? '•••• €' : `+${item.earnings.toFixed(2)} €`;
 
                     const div = document.createElement('div');
@@ -603,7 +630,10 @@
                             </div>
                             <p class="font-medium text-gray-700 mt-1">${startTime} - ${endTime} <span class="text-xs text-gray-500">(${item.hours.toFixed(2)}h)</span></p>
                         </div>
-                        <div class="text-right">
+                        <div class="text-right flex flex-col items-end space-y-1">
+                            <button onclick="togglePaidStatus(${item.id})" class="text-[10px] px-2 py-0.5 rounded-md font-semibold transition cursor-pointer ${payBadgeClass}">
+                                ${payBadgeText}
+                            </button>
                             <span class="font-bold text-gray-800">${displayEarnings}</span>
                         </div>
                     `;
@@ -619,7 +649,8 @@
                 document.getElementById('total-global').textContent = '•••• €';
                 
                 document.getElementById('client-total-hours').textContent = '••• hrs';
-                document.getElementById('client-total-money').textContent = '•••• €';
+                document.getElementById('client-pending-money').textContent = '•••• €';
+                document.getElementById('client-paid-money').textContent = '•••• €';
             } else {
                 document.getElementById('total-empresa').textContent = `${totalEmpresaMoney.toFixed(2)} €`;
                 document.getElementById('hours-empresa').textContent = `${totalEmpresaHours.toFixed(1)} hrs`;
@@ -628,7 +659,8 @@
                 document.getElementById('total-global').textContent = `${(totalEmpresaMoney + totalCuentaMoney).toFixed(2)} €`;
                 
                 document.getElementById('client-total-hours').textContent = `${clientFilteredHours.toFixed(1)} hrs`;
-                document.getElementById('client-total-money').textContent = `${clientFilteredMoney.toFixed(2)} €`;
+                document.getElementById('client-pending-money').textContent = `${clientPendingMoney.toFixed(2)} €`;
+                document.getElementById('client-paid-money').textContent = `${clientPaidMoney.toFixed(2)} €`;
             }
         }
 
