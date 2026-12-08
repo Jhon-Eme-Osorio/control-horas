@@ -214,7 +214,7 @@ function updateClockUI() {
     actionBtn.classList.add('bg-red-600', 'hover:bg-red-700');
   } else {
     statusText.textContent = 'Pulsa para fichar';
-    actionBtn.textContent = '▶ Fichar entrada';
+    actionBtn.textContent = 'Fichar entrada';
     actionBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
     actionBtn.classList.add('bg-green-600', 'hover:bg-green-700');
   }
@@ -299,7 +299,7 @@ function initAddClientUI() {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.id = 'add-client-toggle-btn';
-  btn.textContent = '➕ Añadir cliente nuevo';
+  btn.textContent = 'Añadir cliente nuevo';
   btn.className = 'w-full mt-1 text-sm text-blue-700 border border-dashed border-blue-300 rounded-lg py-1.5 hover:bg-blue-50';
 
   const row = document.createElement('div');
@@ -486,7 +486,7 @@ function renderPending() {
   list.innerHTML = '';
   if (!entries.length) {
     list.innerHTML =
-      '<li class="py-3 text-sm text-gray-400">No hay pendientes de cobro 🎉</li>';
+      '<li class="py-3 text-sm text-gray-400">No hay pendientes de cobro</li>';
   } else {
     for (const [client, amount] of entries) {
       const li = document.createElement('li');
@@ -581,7 +581,7 @@ function renderHistory() {
         const paidBadge = document.createElement('span');
         paidBadge.className =
           'text-[10px] font-bold uppercase px-2 py-1 rounded-full bg-green-100 text-green-700';
-        paidBadge.textContent = r.locked ? 'Pagado 🔒' : 'Pagado';
+        paidBadge.textContent = r.locked ? 'Pagado' : 'Pagado';
         actions.append(paidBadge);
         if (!r.locked) {
           // Desbloqueado ⇒ permite volver a marcarlo como pendiente (alterna)
