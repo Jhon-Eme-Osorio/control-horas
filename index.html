@@ -1,681 +1,365 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Horas e Ingresos</title>
-    <!-- Tailwind CSS para un diseño limpio y moderno -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <meta name="theme-color" content="#3b82f6">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Horas e Ingresos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-100 text-gray-800 min-h-screen flex flex-col">
+<body class="bg-gray-100 min-h-screen text-gray-800 antialiased">
 
-    <!-- Header -->
-    <header class="bg-blue-600 text-white p-4 shadow-md text-center">
-        <h1 class="text-xl font-bold">Control de Horas E Ingresos</h1>
+  <!-- ============ PANTALLA 1: LOGIN ============ -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-lg p-6 space-y-5">
+      <div class="text-center space-y-1">
+        <div class="mx-auto w-14 h-14 rounded-full bg-blue-600 flex items-center justify-center text-white text-2xl font-bold">
+          ⏱
+        </div>
+        <h1 class="text-xl font-bold text-blue-700">Control de Horas e Ingresos</h1>
+        <p class="text-sm text-gray-500">Inicia sesión para continuar</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-sm font-medium mb-1">Email</label>
+          <input
+            type="email"
+            id="login-email"
+            name="email"
+            autocomplete="email"
+            placeholder="tucorreo@ejemplo.com"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <div>
+          <label for="login-password" class="block text-sm font-medium mb-1">Contraseña</label>
+          <input
+            type="password"
+            id="login-password"
+            name="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <p id="login-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+
+        <button
+          type="submit"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg py-2.5 transition-colors"
+        >
+          Entrar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ PANTALLA 2: APP (oculta por defecto) ============ -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+
+    <!-- Cabecera azul -->
+    <header class="bg-blue-600 text-white shadow-md sticky top-0 z-20">
+      <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="font-bold leading-tight truncate">Control de Horas</h1>
+          <p id="user-role-label" class="text-xs text-blue-100 truncate">Usuario</p>
+        </div>
+        <button
+          id="logout-btn"
+          class="shrink-0 bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium px-3 py-1.5 rounded-lg transition-colors"
+        >
+          Salir
+        </button>
+      </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="flex-1 max-w-md w-full mx-auto p-4 space-y-6 pb-20">
+    <main class="flex-1 w-full max-w-md mx-auto px-4 py-4 space-y-4">
 
-        <!-- Tarjeta de Fichaje -->
-        <section class="bg-white p-5 rounded-2xl shadow-sm space-y-4">
-            <div class="flex justify-between items-center">
-                <h2 class="text-lg font-semibold text-gray-700">Fichaje</h2>
-                <button onclick="openManualModal()" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2.5 py-1 rounded-lg font-medium transition">
-                    + Añadir manual
-                </button>
-            </div>
-            
-            <div id="active-status" class="p-3 rounded-xl bg-gray-50 border border-gray-200 text-center">
-                <p class="text-sm text-gray-500">Estado actual</p>
-                <p id="status-text" class="text-base font-bold text-gray-700">Libre</p>
-            </div>
+      <!-- ======== FICHAJE ======== -->
+      <section class="bg-white rounded-2xl shadow p-4 space-y-4">
+        <p id="status-text" class="text-center text-lg font-semibold text-gray-700">
+          Pulsa para fichar
+        </p>
 
-            <!-- Selector de Tipo -->
-            <div id="selector-container" class="space-y-3">
-                <div>
-                    <label class="text-sm font-medium text-gray-600 block mb-1">Tipo de trabajo:</label>
-                    <div class="grid grid-cols-2 gap-3">
-                        <button type="button" onclick="setMode('empresa')" id="btn-mode-empresa" class="p-3 border-2 rounded-xl text-sm font-semibold transition border-blue-500 bg-blue-50 text-blue-700">
-                            Empresa
-                        </button>
-                        <button type="button" onclick="setMode('cuenta')" id="btn-mode-cuenta" class="p-3 border-2 rounded-xl text-sm font-semibold transition border-gray-200 bg-white text-gray-600">
-                            Por mi cuenta (12€)
-                        </button>
-                    </div>
-                </div>
+        <!-- Selector de modo: Empresa / Cuenta -->
+        <div id="selector-container" class="grid grid-cols-2 gap-2">
+          <button
+            id="btn-mode-empresa"
+            class="flex items-center justify-center gap-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-semibold py-2.5 transition-colors"
+          >
+            Empresa
+            <span class="text-[10px] font-bold uppercase tracking-wide bg-blue-600 text-white px-1.5 py-0.5 rounded-full">
+              Empresa
+            </span>
+          </button>
+          <button
+            id="btn-mode-cuenta"
+            class="flex items-center justify-center gap-2 rounded-xl border-2 border-gray-200 bg-white text-gray-500 font-semibold py-2.5 transition-colors"
+          >
+            Cuenta
+            <span class="text-[10px] font-bold uppercase tracking-wide bg-purple-600 text-white px-1.5 py-0.5 rounded-full">
+              Cuenta
+            </span>
+          </button>
+        </div>
 
-                <!-- Selección / Escritura de Cliente -->
-                <div class="space-y-2">
-                    <label class="text-xs font-medium text-gray-600 block">Cliente:</label>
-                    <select id="client-select" onchange="handleClientSelectChange()" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:border-blue-500">
-                        <option value="">-- Seleccionar o nuevo --</option>
-                    </select>
-                    <!-- Input que aparece si selecciona "Nuevo" o no hay clientes -->
-                    <input type="text" id="current-client-name" placeholder="Escribe el nombre del nuevo cliente..." class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:border-blue-500 hidden">
-                </div>
-            </div>
+        <!-- Selector de cliente -->
+        <div class="space-y-1">
+          <label for="client-select" class="block text-sm font-medium text-gray-600">Cliente</label>
+          <select
+            id="client-select"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Selecciona un cliente…</option>
+          </select>
+          <p id="current-client-name" class="text-sm text-gray-500 italic">Ningún cliente seleccionado</p>
+        </div>
 
-            <!-- Botones de Acción -->
-            <button id="action-btn" onclick="toggleClock()" class="w-full py-3.5 rounded-xl font-bold text-white bg-green-600 hover:bg-green-700 transition shadow-md shadow-green-600/20">
-                Fichar Entrada
+        <!-- Botón principal de fichaje (verde entrada / rojo salida) -->
+        <button
+          id="action-btn"
+          class="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-lg rounded-xl py-3.5 shadow transition-colors"
+        >
+          ▶ Fichar entrada
+        </button>
+
+        <button
+          id="open-manual-btn"
+          class="w-full border border-gray-300 text-gray-600 hover:bg-gray-50 font-medium rounded-xl py-2.5 text-sm transition-colors"
+        >
+          ✏️ Añadir fichaje manual
+        </button>
+      </section>
+
+      <!-- ======== RESUMEN ======== -->
+      <section class="bg-white rounded-2xl shadow p-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-bold text-gray-700">Resumen del mes</h2>
+          <div class="flex items-center gap-2">
+            <input
+              type="month"
+              id="month-filter"
+              class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              id="privacy-btn"
+              type="button"
+              title="Mostrar / ocultar importes"
+              class="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors"
+            >
+              <!-- Icono ojo -->
+              <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
             </button>
-        </section>
+          </div>
+        </div>
 
-        <!-- Resumen General con Selector de Mes y Privacidad -->
-        <section class="bg-white p-5 rounded-2xl shadow-sm space-y-3">
-            <div class="flex justify-between items-center">
-                <div class="flex items-center space-x-2">
-                    <h2 class="text-lg font-semibold text-gray-700">Resumen General</h2>
-                    <button onclick="togglePrivacy()" id="privacy-btn" class="text-gray-400 hover:text-gray-600 transition focus:outline-none" title="Ocultar / Mostrar cantidades">
-                        <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.05 10.05 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                        </svg>
-                    </button>
-                </div>
-                <select id="month-filter" onchange="onMonthChange()" class="text-xs border border-gray-300 rounded-lg p-1.5 bg-gray-50 font-medium text-gray-700 focus:outline-none focus:border-blue-500">
-                    <!-- Opciones generadas dinámicamente -->
-                </select>
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Empresa (azul) -->
+          <div class="rounded-xl bg-blue-50 border border-blue-100 p-3">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+              <span class="text-xs font-semibold text-blue-700 uppercase tracking-wide">Empresa</span>
             </div>
+            <p id="total-empresa" class="text-lg font-bold text-blue-800">0,00 €</p>
+            <p id="hours-empresa" class="text-xs text-blue-600">0 h</p>
+          </div>
 
-            <div class="grid grid-cols-2 gap-3 text-center">
-                <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
-                    <span class="text-xs text-blue-600 font-medium">Empresa</span>
-                    <p id="total-empresa" class="text-lg font-bold text-blue-700">0.00 €</p>
-                    <span id="hours-empresa" class="text-xs text-gray-500">0.0 hrs</span>
-                </div>
-                <div class="bg-purple-50 p-3 rounded-xl border border-purple-100">
-                    <span class="text-xs text-purple-600 font-medium">Por mi cuenta</span>
-                    <p id="total-cuenta" class="text-lg font-bold text-purple-700">0.00 €</p>
-                    <span id="hours-cuenta" class="text-xs text-gray-500">0.0 hrs</span>
-                </div>
+          <!-- Cuenta (morado) -->
+          <div class="rounded-xl bg-purple-50 border border-purple-100 p-3">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
+              <span class="text-xs font-semibold text-purple-700 uppercase tracking-wide">Cuenta</span>
             </div>
-            <div class="bg-gray-900 text-white p-3 rounded-xl text-center flex justify-between items-center px-4">
-                <span class="text-sm">Total Período:</span>
-                <span id="total-global" class="text-xl font-extrabold">0.00 €</span>
-            </div>
-        </section>
+            <p id="total-cuenta" class="text-lg font-bold text-purple-800">0,00 €</p>
+            <p id="hours-cuenta" class="text-xs text-purple-600">0 h</p>
+          </div>
+        </div>
 
-        <!-- Filtro y Resumen por Cliente con Estado de Pagos -->
-        <section class="bg-white p-5 rounded-2xl shadow-sm space-y-3 border border-indigo-100">
-            <div class="flex justify-between items-center">
-                <h2 class="text-lg font-semibold text-gray-700">Filtro por Cliente</h2>
-                <select id="client-filter" onchange="renderHistoryAndTotals()" class="text-xs border border-indigo-200 rounded-lg p-1.5 bg-indigo-50 font-medium text-indigo-700 focus:outline-none focus:border-indigo-500">
-                    <option value="all">-- Todos los clientes --</option>
-                </select>
-            </div>
-            
-            <div class="bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-100 space-y-2">
-                <div class="flex justify-between items-center border-b border-indigo-100/60 pb-2">
-                    <span class="text-xs font-medium text-indigo-600">Horas en el mes:</span>
-                    <span id="client-total-hours" class="text-base font-bold text-indigo-900">0.0 hrs</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2 text-xs pt-1">
-                    <div class="bg-amber-50/80 p-2 rounded-lg border border-amber-200/60 text-center">
-                        <span class="text-amber-700 font-medium block text-[10px]">🟡 Pendiente</span>
-                        <span id="client-pending-money" class="font-bold text-amber-900 text-sm">0.00 €</span>
-                    </div>
-                    <div class="bg-emerald-50/80 p-2 rounded-lg border border-emerald-200/60 text-center">
-                        <span class="text-emerald-700 font-medium block text-[10px]">🟢 Cobrado</span>
-                        <span id="client-paid-money" class="font-bold text-emerald-900 text-sm">0.00 €</span>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <!-- Total global -->
+        <div class="rounded-xl bg-gray-800 text-white p-3 flex items-center justify-between">
+          <span class="text-sm font-semibold uppercase tracking-wide">Total global</span>
+          <span id="total-global" class="text-xl font-bold">0,00 €</span>
+        </div>
+      </section>
 
-        <!-- Historial -->
-        <section class="bg-white p-5 rounded-2xl shadow-sm space-y-3">
-            <div class="flex justify-between items-center">
-                <h2 class="text-lg font-semibold text-gray-700">Historial</h2>
-                <button onclick="clearHistory()" class="text-xs text-red-500 hover:underline">Borrar todo</button>
-            </div>
-            <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
-                <!-- Se llena por JS -->
-                <p class="text-sm text-gray-400 text-center py-4">No hay registros aún.</p>
-            </div>
-        </section>
+      <!-- ======== PENDIENTES DE COBRO ======== -->
+      <section class="bg-white rounded-2xl shadow p-4 space-y-3">
+        <h2 class="font-bold text-gray-700">Pendientes de cobro</h2>
+        <ul id="pending-list" class="divide-y divide-gray-100 space-y-0">
+          <!-- Items inyectados por JS -->
+        </ul>
+        <div class="flex items-center justify-between border-t border-gray-100 pt-2">
+          <span class="text-sm font-medium text-gray-500">Total pendiente</span>
+          <span id="pending-total" class="text-lg font-bold text-orange-600">0,00 €</span>
+        </div>
+      </section>
+
+      <!-- ======== FILTRO POR CLIENTE ======== -->
+      <section class="bg-white rounded-2xl shadow p-4 space-y-3">
+        <h2 class="font-bold text-gray-700">Detalle por cliente</h2>
+
+        <div class="flex gap-2">
+          <select
+            id="client-filter"
+            class="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Todos los clientes</option>
+          </select>
+          <button
+            id="receipt-btn"
+            type="button"
+            class="shrink-0 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3 py-2 rounded-lg transition-colors"
+          >
+            Recibo
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-lg bg-gray-50 border border-gray-100 p-2">
+            <p class="text-[11px] text-gray-500 uppercase">Horas</p>
+            <p id="client-total-hours" class="text-sm font-bold text-gray-800">0 h</p>
+          </div>
+          <div class="rounded-lg bg-orange-50 border border-orange-100 p-2">
+            <p class="text-[11px] text-orange-600 uppercase">Pendiente</p>
+            <p id="client-pending-money" class="text-sm font-bold text-orange-700">0,00 €</p>
+          </div>
+          <div class="rounded-lg bg-green-50 border border-green-100 p-2">
+            <p class="text-[11px] text-green-600 uppercase">Cobrado</p>
+            <p id="client-paid-money" class="text-sm font-bold text-green-700">0,00 €</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== HISTORIAL ======== -->
+      <section class="bg-white rounded-2xl shadow p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-gray-700">Historial</h2>
+          <button
+            id="clear-all-btn"
+            type="button"
+            class="text-xs font-medium text-red-600 hover:text-red-700 border border-red-200 hover:bg-red-50 px-2.5 py-1.5 rounded-lg transition-colors"
+          >
+            Borrar todo
+          </button>
+        </div>
+        <ul id="history-list" class="divide-y divide-gray-100 space-y-0">
+          <!-- Items inyectados por JS -->
+        </ul>
+      </section>
+
+      <!-- ======== ACCIONES DE DATOS ======== -->
+      <section class="bg-white rounded-2xl shadow p-4 space-y-3">
+        <h2 class="font-bold text-gray-700">Datos</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="export-btn"
+            type="button"
+            class="bg-gray-800 hover:bg-gray-900 text-white text-sm font-medium py-2.5 rounded-lg transition-colors"
+          >
+            ⬇ Exportar
+          </button>
+          <button
+            id="import-btn"
+            type="button"
+            class="bg-gray-200 hover:bg-gray-300 text-gray-800 text-sm font-medium py-2.5 rounded-lg transition-colors"
+          >
+            ⬆ Importar
+          </button>
+        </div>
+        <!-- Input de archivo oculto -->
+        <input type="file" id="import-file" accept=".json,application/json" class="hidden" />
+      </section>
 
     </main>
 
-    <!-- Modal para Añadir Turno Manual -->
-    <div id="manual-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl">
-            <h3 class="text-lg font-bold text-gray-800">Añadir Turno Manual</h3>
-            
-            <div class="space-y-3">
-                <div>
-                    <label class="text-xs font-medium text-gray-600 block mb-1">Tipo de trabajo:</label>
-                    <select id="manual-mode" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white">
-                        <option value="empresa">Empresa</option>
-                        <option value="cuenta">Por mi cuenta (12.00 €/h)</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="text-xs font-medium text-gray-600 block mb-1">Cliente:</label>
-                    <select id="manual-client-select" onchange="handleManualClientSelectChange()" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white mb-2">
-                        <option value="">-- Seleccionar o nuevo --</option>
-                    </select>
-                    <input type="text" id="manual-client-name" placeholder="Escribe el nombre del nuevo cliente..." class="w-full p-2.5 border border-gray-300 rounded-xl text-sm bg-white hidden">
-                </div>
-                <div>
-                    <label class="text-xs font-medium text-gray-600 block mb-1">Fecha:</label>
-                    <input type="date" id="manual-date" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm">
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="text-xs font-medium text-gray-600 block mb-1">Hora Entrada:</label>
-                        <input type="time" id="manual-start" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm">
-                    </div>
-                    <div>
-                        <label class="text-xs font-medium text-gray-600 block mb-1">Hora Salida:</label>
-                        <input type="time" id="manual-end" class="w-full p-2.5 border border-gray-300 rounded-xl text-sm">
-                    </div>
-                </div>
-            </div>
+    <footer class="text-center text-xs text-gray-400 pb-4">
+      Control de Horas e Ingresos
+    </footer>
+  </div>
 
-            <div class="flex space-x-2 pt-2">
-                <button onclick="closeManualModal()" class="w-1/2 py-2.5 rounded-xl font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 transition text-sm">Cancelar</button>
-                <button onclick="saveManualTurn()" class="w-1/2 py-2.5 rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-700 transition text-sm">Guardar</button>
-            </div>
+  <!-- ============ MODAL: FICHAJE MANUAL ============ -->
+  <div id="manual-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center px-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl p-5 space-y-4">
+      <h2 class="font-bold text-gray-700">Añadir fichaje manual</h2>
+
+      <!-- Modo -->
+      <div class="space-y-1">
+        <label for="manual-mode" class="block text-sm font-medium text-gray-600">Modo</label>
+        <select
+          id="manual-mode"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="empresa">Empresa</option>
+          <option value="cuenta">Cuenta</option>
+        </select>
+      </div>
+
+      <!-- Cliente -->
+      <div class="space-y-1">
+        <label for="manual-client-select" class="block text-sm font-medium text-gray-600">Cliente</label>
+        <select
+          id="manual-client-select"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">Selecciona un cliente…</option>
+        </select>
+        <p id="manual-client-name" class="text-sm text-gray-500 italic">Ningún cliente seleccionado</p>
+      </div>
+
+      <!-- Fecha -->
+      <div class="space-y-1">
+        <label for="manual-date" class="block text-sm font-medium text-gray-600">Fecha</label>
+        <input
+          type="date"
+          id="manual-date"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
+      <!-- Horas -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1">
+          <label for="manual-start" class="block text-sm font-medium text-gray-600">Inicio</label>
+          <input
+            type="time"
+            id="manual-start"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
         </div>
+        <div class="space-y-1">
+          <label for="manual-end" class="block text-sm font-medium text-gray-600">Fin</label>
+          <input
+            type="time"
+            id="manual-end"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+      </div>
+
+      <!-- Acciones -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button
+          id="manual-cancel-btn"
+          type="button"
+          class="border border-gray-300 text-gray-600 hover:bg-gray-50 font-medium rounded-lg py-2.5 transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          id="manual-save-btn"
+          type="button"
+          class="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg py-2.5 transition-colors"
+        >
+          Guardar
+        </button>
+      </div>
     </div>
+  </div>
 
-    <!-- Script de Lógica -->
-    <script>
-        const RATES = { empresa: 7.50, cuenta: 12.00 };
-        let currentMode = 'empresa';
-        let privacyMode = true;
-        
-        let activeSession = JSON.parse(localStorage.getItem('active_session')) || null;
-        let history = JSON.parse(localStorage.getItem('work_history')) || [];
-
-        function togglePrivacy() {
-            privacyMode = !privacyMode;
-            updatePrivacyUI();
-            renderHistoryAndTotals();
-        }
-
-        function updatePrivacyUI() {
-            const eyeIcon = document.getElementById('eye-icon');
-            if (privacyMode) {
-                eyeIcon.innerHTML = `
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.05 10.05 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                `;
-            } else {
-                eyeIcon.innerHTML = `
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                `;
-            }
-        }
-
-        function calculateHours(start, end, mode) {
-            const diffMs = end - start;
-            let totalMinutes = Math.round(diffMs / (1000 * 60));
-            
-            if (totalMinutes <= 0) return 0;
-
-            if (mode === 'cuenta') {
-                const hoursPart = Math.floor(totalMinutes / 60);
-                const minsPart = totalMinutes % 60;
-                
-                let extraFraction = 0.0;
-                if (minsPart >= 16 && minsPart <= 45) {
-                    extraFraction = 0.5;
-                } else if (minsPart > 45) {
-                    extraFraction = 1.0;
-                }
-                return hoursPart + extraFraction;
-            } else {
-                const remainder = totalMinutes % 60;
-                if (remainder >= 45 && remainder <= 59) {
-                    totalMinutes += (60 - remainder);
-                }
-                return totalMinutes / 60;
-            }
-        }
-
-        function setMode(mode) {
-            currentMode = mode;
-            if(mode === 'empresa') {
-                document.getElementById('btn-mode-empresa').className = "p-3 border-2 rounded-xl text-sm font-semibold transition border-blue-500 bg-blue-50 text-blue-700";
-                document.getElementById('btn-mode-cuenta').className = "p-3 border-2 rounded-xl text-sm font-semibold transition border-gray-200 bg-white text-gray-600";
-            } else {
-                document.getElementById('btn-mode-cuenta').className = "p-3 border-2 rounded-xl text-sm font-semibold transition border-purple-500 bg-purple-50 text-purple-700";
-                document.getElementById('btn-mode-empresa').className = "p-3 border-2 rounded-xl text-sm font-semibold transition border-gray-200 bg-white text-gray-600";
-            }
-        }
-
-        function populateAllClientDropdowns() {
-            const allClients = new Set();
-            history.forEach(item => {
-                if (item.client) allClients.add(item.client);
-            });
-            const sortedClients = Array.from(allClients).sort();
-
-            const mainSelect = document.getElementById('client-select');
-            const currentMainVal = mainSelect.value;
-            mainSelect.innerHTML = '<option value="">-- Seleccionar cliente existente --</option><option value="NEW">✨ + Añadir cliente nuevo...</option>';
-            sortedClients.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c;
-                opt.textContent = c;
-                mainSelect.appendChild(opt);
-            });
-            if (currentMainVal && Array.from(mainSelect.options).some(o => o.value === currentMainVal)) {
-                mainSelect.value = currentMainVal;
-            }
-
-            const manualSelect = document.getElementById('manual-client-select');
-            const currentManualVal = manualSelect.value;
-            manualSelect.innerHTML = '<option value="">-- Seleccionar cliente existente --</option><option value="NEW">✨ + Añadir cliente nuevo...</option>';
-            sortedClients.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c;
-                opt.textContent = c;
-                manualSelect.appendChild(opt);
-            });
-            if (currentManualVal && Array.from(manualSelect.options).some(o => o.value === currentManualVal)) {
-                manualSelect.value = currentManualVal;
-            }
-
-            handleClientSelectChange();
-            handleManualClientSelectChange();
-        }
-
-        function handleClientSelectChange() {
-            const select = document.getElementById('client-select');
-            const input = document.getElementById('current-client-name');
-            if (select.value === 'NEW' || select.value === '') {
-                input.classList.remove('hidden');
-                if (select.value === 'NEW') input.value = '';
-            } else {
-                input.classList.add('hidden');
-                input.value = select.value;
-            }
-        }
-
-        function handleManualClientSelectChange() {
-            const select = document.getElementById('manual-client-select');
-            const input = document.getElementById('manual-client-name');
-            if (select.value === 'NEW' || select.value === '') {
-                input.classList.remove('hidden');
-                if (select.value === 'NEW') input.value = '';
-            } else {
-                input.classList.add('hidden');
-                input.value = select.value;
-            }
-        }
-
-        function toggleClock() {
-            const now = new Date().toISOString();
-            
-            if (!activeSession) {
-                const selectVal = document.getElementById('client-select').value;
-                let clientName = '';
-                if (selectVal === 'NEW' || selectVal === '') {
-                    clientName = document.getElementById('current-client-name').value.trim();
-                } else {
-                    clientName = selectVal;
-                }
-
-                if (!clientName) {
-                    alert('Por favor, selecciona o escribe el nombre del cliente.');
-                    return;
-                }
-
-                activeSession = {
-                    mode: currentMode,
-                    client: clientName,
-                    start: now
-                };
-                localStorage.setItem('active_session', JSON.stringify(activeSession));
-            } else {
-                const startObj = new Date(activeSession.start);
-                const endObj = new Date(now);
-                
-                const hours = calculateHours(startObj, endObj, activeSession.mode);
-                
-                if (hours <= 0) {
-                    alert('La hora de salida debe ser posterior a la de entrada.');
-                    return;
-                }
-
-                const rate = RATES[activeSession.mode];
-                const earnings = hours * rate;
-
-                const record = {
-                    id: Date.now(),
-                    mode: activeSession.mode,
-                    client: activeSession.client,
-                    start: activeSession.start,
-                    end: now,
-                    hours: hours,
-                    earnings: earnings,
-                    paid: false
-                };
-
-                history.unshift(record);
-                localStorage.setItem('work_history', JSON.stringify(history));
-                
-                activeSession = null;
-                localStorage.removeItem('active_session');
-            }
-            initApp();
-        }
-
-        function openManualModal() {
-            const today = new Date().toISOString().split('T')[0];
-            document.getElementById('manual-date').value = today;
-            document.getElementById('manual-start').value = '09:00';
-            document.getElementById('manual-end').value = '17:00';
-            document.getElementById('manual-client-name').value = '';
-            document.getElementById('manual-client-select').value = '';
-            handleManualClientSelectChange();
-            document.getElementById('manual-modal').classList.remove('hidden');
-        }
-
-        function closeManualModal() {
-            document.getElementById('manual-modal').classList.add('hidden');
-        }
-
-        function saveManualTurn() {
-            const mode = document.getElementById('manual-mode').value;
-            const selectVal = document.getElementById('manual-client-select').value;
-            let clientName = '';
-
-            if (selectVal === 'NEW' || selectVal === '') {
-                clientName = document.getElementById('manual-client-name').value.trim();
-            } else {
-                clientName = selectVal;
-            }
-            
-            if (!clientName) {
-                alert('Por favor, selecciona o escribe el nombre del cliente.');
-                return;
-            }
-
-            const dateStr = document.getElementById('manual-date').value;
-            const startStr = document.getElementById('manual-start').value;
-            const endStr = document.getElementById('manual-end').value;
-
-            if (!dateStr || !startStr || !endStr) {
-                alert('Por favor, completa todos los campos.');
-                return;
-            }
-
-            const startObj = new Date(`${dateStr}T${startStr}:00`);
-            const endObj = new Date(`${dateStr}T${endStr}:00`);
-            
-            const hours = calculateHours(startObj, endObj, mode);
-
-            if (hours <= 0) {
-                alert('La hora de salida no puede ser anterior o igual a la de entrada.');
-                return;
-            }
-
-            const rate = RATES[mode];
-            const earnings = hours * rate;
-
-            const record = {
-                id: Date.now(),
-                mode: mode,
-                client: clientName,
-                start: startObj.toISOString(),
-                end: endObj.toISOString(),
-                hours: hours,
-                earnings: earnings,
-                paid: false
-            };
-
-            history.unshift(record);
-            localStorage.setItem('work_history', JSON.stringify(history));
-            
-            closeManualModal();
-            initApp();
-        }
-
-        function togglePaidStatus(id) {
-            history = history.map(item => {
-                if (item.id === id) {
-                    return { ...item, paid: !item.paid };
-                }
-                return item;
-            });
-            localStorage.setItem('work_history', JSON.stringify(history));
-            renderHistoryAndTotals();
-        }
-
-        function updateMonthSelector() {
-            const select = document.getElementById('month-filter');
-            const selectedVal = select.value;
-            select.innerHTML = '';
-
-            const months = new Set();
-            const now = new Date();
-            const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-            months.add(currentMonthKey);
-
-            history.forEach(item => {
-                const date = new Date(item.start);
-                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                months.add(key);
-            });
-
-            const sortedMonths = Array.from(months).sort().reverse();
-
-            sortedMonths.forEach(key => {
-                const [year, month] = key.split('-');
-                const dateObj = new Date(year, parseInt(month) - 1, 1);
-                const monthName = dateObj.toLocaleString('es', { month: 'long', year: 'numeric' });
-                const capitalized = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-                
-                const opt = document.createElement('option');
-                opt.value = key;
-                opt.textContent = capitalized;
-                select.appendChild(opt);
-            });
-
-            const allOpt = document.createElement('option');
-            allOpt.value = 'all';
-            allOpt.textContent = 'Todo el historial';
-            select.appendChild(allOpt);
-
-            if (selectedVal && Array.from(select.options).some(o => o.value === selectedVal)) {
-                select.value = selectedVal;
-            } else {
-                select.value = currentMonthKey;
-            }
-        }
-
-        function onMonthChange() {
-            updateClientFilterOptions();
-            renderHistoryAndTotals();
-        }
-
-        function updateClientFilterOptions() {
-            const monthSelect = document.getElementById('month-filter').value;
-            const clientSelect = document.getElementById('client-filter');
-            const currentClientVal = clientSelect.value;
-            
-            clientSelect.innerHTML = '<option value="all">-- Todos los clientes --</option>';
-
-            const monthFiltered = history.filter(item => {
-                if (!monthSelect || monthSelect === 'all') return true;
-                const date = new Date(item.start);
-                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                return key === monthSelect;
-            });
-
-            const clientsInMonth = new Set();
-            monthFiltered.forEach(item => {
-                if (item.client) clientsInMonth.add(item.client);
-            });
-
-            Array.from(clientsInMonth).sort().forEach(client => {
-                const opt = document.createElement('option');
-                opt.value = client;
-                opt.textContent = client;
-                clientSelect.appendChild(opt);
-            });
-
-            if (currentClientVal && Array.from(clientSelect.options).some(o => o.value === currentClientVal)) {
-                clientSelect.value = currentClientVal;
-            } else {
-                clientSelect.value = 'all';
-            }
-        }
-
-        function updateUIState() {
-            const statusText = document.getElementById('status-text');
-            const actionBtn = document.getElementById('action-btn');
-            const selectorContainer = document.getElementById('selector-container');
-
-            if (activeSession) {
-                selectorContainer.style.display = 'none';
-                const startTime = new Date(activeSession.start).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                statusText.innerHTML = `Trabajando para <span class="font-bold text-blue-600">${activeSession.client}</span><br><span class="text-xs text-gray-400">Desde las ${startTime}</span>`;
-                actionBtn.textContent = 'Fichar Salida';
-                actionBtn.className = "w-full py-3.5 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 transition shadow-md shadow-red-600/20";
-            } else {
-                selectorContainer.style.display = 'block';
-                statusText.textContent = 'Libre';
-                actionBtn.textContent = 'Fichar Entrada';
-                actionBtn.className = "w-full py-3.5 rounded-xl font-bold text-white bg-green-600 hover:bg-green-700 transition shadow-md shadow-green-600/20";
-            }
-            updatePrivacyUI();
-        }
-
-        function initApp() {
-            updateUIState();
-            updateMonthSelector();
-            populateAllClientDropdowns();
-            updateClientFilterOptions();
-            renderHistoryAndTotals();
-        }
-
-        function renderHistoryAndTotals() {
-            const historyList = document.getElementById('history-list');
-            const selectedMonth = document.getElementById('month-filter').value;
-            const selectedClient = document.getElementById('client-filter').value;
-
-            let totalEmpresaMoney = 0, totalCuentaMoney = 0;
-            let totalEmpresaHours = 0, totalCuentaHours = 0;
-            
-            let clientFilteredHours = 0;
-            let clientPendingMoney = 0;
-            let clientPaidMoney = 0;
-
-            const monthFiltered = history.filter(item => {
-                if (!selectedMonth || selectedMonth === 'all') return true;
-                const date = new Date(item.start);
-                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                return key === selectedMonth;
-            });
-
-            monthFiltered.forEach(item => {
-                if(item.mode === 'empresa') {
-                    totalEmpresaMoney += item.earnings;
-                    totalEmpresaHours += item.hours;
-                } else {
-                    totalCuentaMoney += item.earnings;
-                    totalCuentaHours += item.hours;
-                }
-            });
-
-            const fullyFiltered = monthFiltered.filter(item => {
-                if (!selectedClient || selectedClient === 'all') return true;
-                return item.client === selectedClient;
-            });
-
-            fullyFiltered.forEach(item => {
-                clientFilteredHours += item.hours;
-                if (item.paid) {
-                    clientPaidMoney += item.earnings;
-                } else {
-                    clientPendingMoney += item.earnings;
-                }
-            });
-
-            if (fullyFiltered.length === 0) {
-                historyList.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">No hay registros para este filtro.</p>`;
-            } else {
-                historyList.innerHTML = '';
-                fullyFiltered.forEach(item => {
-                    const startDate = new Date(item.start);
-                    const dateStr = startDate.toLocaleDateString([], {day: '2-digit', month: '2-digit'});
-                    const startTime = startDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                    const endTime = new Date(item.end).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                    
-                    const badgeColor = item.mode === 'empresa' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700';
-                    const modeLabel = item.mode === 'empresa' ? 'Empresa' : 'Por cuenta';
-
-                    const isPaid = !!item.paid;
-                    const payBadgeClass = isPaid 
-                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-200' 
-                        : 'bg-amber-100 text-amber-700 border border-amber-200 hover:bg-amber-200';
-                    const payBadgeText = isPaid ? '🟢 Pagado' : '🟡 Pendiente';
-
-                    const displayEarnings = privacyMode ? '•••• €' : `+${item.earnings.toFixed(2)} €`;
-
-                    const div = document.createElement('div');
-                    div.className = "p-3 rounded-xl bg-gray-50 border border-gray-100 flex justify-between items-center text-sm";
-                    div.innerHTML = `
-                        <div>
-                            <div class="flex items-center space-x-2">
-                                <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${badgeColor}">${modeLabel}</span>
-                                <span class="text-xs font-semibold text-gray-800">${item.client}</span>
-                                <span class="text-xs text-gray-400">${dateStr}</span>
-                            </div>
-                            <p class="font-medium text-gray-700 mt-1">${startTime} - ${endTime} <span class="text-xs text-gray-500">(${item.hours.toFixed(2)}h)</span></p>
-                        </div>
-                        <div class="text-right flex flex-col items-end space-y-1">
-                            <button onclick="togglePaidStatus(${item.id})" class="text-[10px] px-2 py-0.5 rounded-md font-semibold transition cursor-pointer ${payBadgeClass}">
-                                ${payBadgeText}
-                            </button>
-                            <span class="font-bold text-gray-800">${displayEarnings}</span>
-                        </div>
-                    `;
-                    historyList.appendChild(div);
-                });
-            }
-
-            if (privacyMode) {
-                document.getElementById('total-empresa').textContent = '•••• €';
-                document.getElementById('hours-empresa').textContent = '••• hrs';
-                document.getElementById('total-cuenta').textContent = '•••• €';
-                document.getElementById('hours-cuenta').textContent = '••• hrs';
-                document.getElementById('total-global').textContent = '•••• €';
-                
-                document.getElementById('client-total-hours').textContent = '••• hrs';
-                document.getElementById('client-pending-money').textContent = '•••• €';
-                document.getElementById('client-paid-money').textContent = '•••• €';
-            } else {
-                document.getElementById('total-empresa').textContent = `${totalEmpresaMoney.toFixed(2)} €`;
-                document.getElementById('hours-empresa').textContent = `${totalEmpresaHours.toFixed(1)} hrs`;
-                document.getElementById('total-cuenta').textContent = `${totalCuentaMoney.toFixed(2)} €`;
-                document.getElementById('hours-cuenta').textContent = `${totalCuentaHours.toFixed(1)} hrs`;
-                document.getElementById('total-global').textContent = `${(totalEmpresaMoney + totalCuentaMoney).toFixed(2)} €`;
-                
-                document.getElementById('client-total-hours').textContent = `${clientFilteredHours.toFixed(1)} hrs`;
-                document.getElementById('client-pending-money').textContent = `${clientPendingMoney.toFixed(2)} €`;
-                document.getElementById('client-paid-money').textContent = `${clientPaidMoney.toFixed(2)} €`;
-            }
-        }
-
-        function clearHistory() {
-            if(confirm('¿Seguro que quieres borrar todo el historial?')) {
-                history = [];
-                activeSession = null;
-                localStorage.removeItem('work_history');
-                localStorage.removeItem('active_session');
-                initApp();
-            }
-        }
-
-        // Inicializar app al cargar
-        initApp();
-    </script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
